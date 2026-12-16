@@ -1,0 +1,25 @@
+name: Test Andlang
+on:
+  pull_request:
+    paths: ['Formula/andlang.rb', '.github/workflows/test-andlang.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install from this checkout and build Hello World
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          git branch smoke HEAD
+          git symbolic-ref HEAD refs/heads/smoke
+          brew tap acoliver/tap "file://$GITHUB_WORKSPACE"
+          brew install acoliver/tap/andlang
+          andlang --version
+          brew test acoliver/tap/andlang

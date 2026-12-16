@@ -1,0 +1,31 @@
+name: Prepare Andlang formula
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published version or dated nightly tag from acoliver/andlang-build
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Check both archives and propose an update
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          python3 scripts/andlang.py "$TAG"
+          ruby -c Formula/andlang.rb
+          git add Formula/andlang.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "andlang $TAG"
+          branch="andlang-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "[Review formula and create PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
